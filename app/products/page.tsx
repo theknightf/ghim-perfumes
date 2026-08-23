@@ -20,10 +20,10 @@ const FILTERS = [
   { key: 'him', label: 'For Him' },
 ];
 
-type Props = { searchParams: Promise<{ cat?: string }> };
+type Props = { searchParams: Promise<{ cat?: string; search?: string }> };
 
 export default async function ShopAllPage({ searchParams }: Props) {
-  const { cat } = await searchParams;
+  const { cat, search } = await searchParams;
   const all = await getProducts();
 
   const categoryMap: Record<string, string> = {
@@ -33,9 +33,20 @@ export default async function ShopAllPage({ searchParams }: Props) {
     'oud-noir': 'him',
   };
 
-  const products = all.filter((p) =>
+  let products = all.filter((p) =>
     cat && cat !== 'all' ? categoryMap[p.slug] === cat : true,
   );
+
+  if (search && search.trim()) {
+    const q = search.trim().toLowerCase();
+    products = products.filter((p) =>
+      p.name.toLowerCase().includes(q) ||
+      p.tagline.toLowerCase().includes(q) ||
+      p.description.toLowerCase().includes(q) ||
+      (p.inspiredBy ?? '').toLowerCase().includes(q) ||
+      Object.values(p.notes).flat().some((n) => n.toLowerCase().includes(q)),
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-on-background">
@@ -72,6 +83,20 @@ export default async function ShopAllPage({ searchParams }: Props) {
               );
             })}
           </div>
+
+          {search ? (
+            <div className="mb-8 text-center">
+              <p className="font-body-md text-on-surface-variant">
+                {products.length} result{products.length === 1 ? '' : 's'} for &ldquo;{search}&rdquo;
+              </p>
+              <Link
+                href="/products"
+                className="font-body-md text-xs text-secondary underline underline-offset-2 hover:opacity-80"
+              >
+                Clear search
+              </Link>
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((p) => (
